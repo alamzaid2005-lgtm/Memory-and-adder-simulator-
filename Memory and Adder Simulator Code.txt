@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>32K×16 Memory Interfacing &amp; Binary Adder Simulator</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273549;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --green: #10b981;
+    --green-glow: rgba(16, 185, 129, 0.28);
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --mono: 'Fira Code', 'Consolas', 'Courier New', monospace;
+    --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .title-block h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+  }
+
+  .title-block p {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0.5rem;
+    background: var(--bg);
+    padding: 0.35rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 7px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .tab-btn:hover { color: var(--text); }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    box-shadow: 0 0 15px var(--accent-glow);
+  }
+
+  main {
+    flex: 1;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1.5rem 2rem 3rem;
+  }
+
+  .module { display: none; animation: fadeIn 0.25s ease; }
+  .module.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.35rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+  }
+
+  .card h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.6rem;
+  }
+
+  .card h3 {
+    font-size: 0.95rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 1rem 0 0.6rem;
+  }
+
+  /* Toggle Switch Controls */
+  .control-group {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .bit-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+  }
+  .bit-row:last-child { margin-bottom: 0; }
+
+  .bit-label {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .bit-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: block;
+    font-family: var(--sans);
+    font-weight: 400;
+  }
+
+  .toggle-btn {
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-weight: 700;
+    width: 64px;
+    height: 36px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .toggle-btn.high {
+    background: var(--green);
+    border-color: #34d399;
+    color: #064e3b;
+    box-shadow: 0 0 12px var(--green-glow);
+  }
+
+  .toggle-btn.active-low-on {
+    background: var(--accent);
+    border-color: #7dd3fc;
+    color: #082f49;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .hex-input-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  input[type="text"] {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 6px;
+    width: 110px;
+    text-transform: uppercase;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin-top: 0.4rem;
+  }
+
+  .preset-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+  }
+
+  .mini-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.8rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: var(--mono);
+  }
+  .mini-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Status Readout Banner */
+  .status-banner {
+    background: var(--bg);
+    border-left: 4px solid var(--accent);
+    padding: 0.9rem 1.1rem;
+    border-radius: 6px;
+    margin-bottom: 1.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--mono);
+    font-size: 0.92rem;
+  }
+
+  .status-item span {
+    color: var(--muted);
+    font-size: 0.78rem;
+    display: block;
+    font-family: var(--sans);
+  }
+
+  .status-item strong {
+    color: #fff;
+    font-size: 1.05rem;
+  }
+
+  /* Memory Bank Matrix */
+  .decoder-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .dec-out {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    transition: all 0.2s;
+  }
+
+  .dec-out.selected {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.14);
+    box-shadow: 0 0 15px var(--accent-glow);
+  }
+
+  .banks-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .bank-row {
+    display: grid;
+    grid-template-columns: 150px 1fr 1fr;
+    gap: 0.85rem;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+  }
+
+  @media (max-width: 680px) {
+    .bank-row { grid-template-columns: 1fr; }
+  }
+
+  .bank-meta {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+  .bank-meta strong {
+    display: block;
+    color: var(--text);
+    font-size: 0.98rem;
+  }
+  .bank-meta span { color: var(--muted); }
+
+  .sram-chip {
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    position: relative;
+    transition: all 0.2s ease;
+    opacity: 0.55;
+  }
+
+  .sram-chip.active-chip {
+    opacity: 1;
+    border-color: var(--green);
+    background: rgba(16, 185, 129, 0.14);
+    box-shadow: 0 0 18px var(--green-glow);
+  }
+
+  .chip-header {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+  }
+
+  .chip-badge {
+    font-size: 0.72rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--muted);
+  }
+
+  .sram-chip.active-chip .chip-badge {
+    background: var(--green);
+    color: #064e3b;
+  }
+
+  .chip-pins {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Logic Gate SVG & Truth Tables */
+  .adder-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  @media (max-width: 960px) {
+    .adder-grid { grid-template-columns: 1fr; }
+  }
+
+  .svg-stage {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    margin: 0.85rem 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  svg text {
+    font-family: var(--mono);
+    user-select: none;
+  }
+
+  .wire-off { stroke: #475569; stroke-width: 2.5; fill: none; transition: stroke 0.2s; }
+  .wire-on  { stroke: #10b981; stroke-width: 3.2; fill: none; filter: drop-shadow(0 0 4px rgba(16,185,129,0.7)); transition: stroke 0.2s; }
+
+  .gate-body { fill: #1e293b; stroke: #38bdf8; stroke-width: 2; }
+  .gate-label { fill: #f1f5f9; font-size: 11px; font-weight: 700; text-anchor: middle; }
+  .pin-label { fill: #94a3b8; font-size: 12px; font-weight: 700; }
+  .val-badge-off { fill: #334155; }
+  .val-badge-on  { fill: #10b981; }
+
+  table.tt {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.86rem;
+    margin-top: 0.5rem;
+  }
+
+  table.tt th, table.tt td {
+    border: 1px solid var(--border);
+    padding: 0.45rem 0.6rem;
+    text-align: center;
+  }
+
+  table.tt th {
+    background: var(--bg);
+    color: var(--accent);
+  }
+
+  table.tt tr.highlight-row {
+    background: rgba(16, 185, 129, 0.22);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .formula-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.6rem 0.85rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: #e2e8f0;
+    margin-bottom: 0.75rem;
+  }
+
+  .comparison-card {
+    margin-top: 1.5rem;
+  }
+
+  table.comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  table.comp-table th, table.comp-table td {
+    border: 1px solid var(--border);
+    padding: 0.65rem 0.9rem;
+    text-align: left;
+  }
+  table.comp-table th {
+    background: var(--bg);
+    color: var(--accent);
+  }
+  table.comp-table tr:nth-child(even) {
+    background: rgba(15, 23, 42, 0.45);
+  }
+
+  footer {
+    text-align: center;
+    padding: 1rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-block">
+    <h1>Digital Logic &amp; Computer Architecture Lab</h1>
+    <p>Interactive Simulator: 32K×16 SRAM Memory Interfacing &amp; Binary Adder Circuits</p>
+  </div>
+  <nav class="nav-tabs" role="tablist">
+    <button class="tab-btn active" onclick="switchTab('memory', this)">1. 32K×16 Memory Interfacing</button>
+    <button class="tab-btn" onclick="switchTab('adders', this)">2. Binary Adder Circuits</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== MODULE 1: MEMORY INTERFACING ==================== -->
+  <section id="mod-memory" class="module active">
+    <div class="grid-2">
+      <!-- Left Controls -->
+      <div class="card">
+        <h2>Processor Bus Controls</h2>
+
+        <div class="control-group">
+          <div class="bit-row">
+            <div>
+              <span class="bit-label">Target Word Address</span>
+              <span class="bit-sub">15-bit Word Space (0000H – 7FFFH)</span>
+            </div>
+            <input type="text" id="hexAddrInput" value="2A4F" maxlength="4" oninput="onHexInput(this.value)">
+          </div>
+          <input type="range" id="addrSlider" min="0" max="32767" value="10831" oninput="onSliderInput(this.value)">
+          <div class="preset-btns">
+            <button class="mini-btn" onclick="setAddr(0x0010)">Bank 0 (0010H)</button>
+            <button class="mini-btn" onclick="setAddr(0x2A4F)">Bank 1 (2A4FH)</button>
+            <button class="mini-btn" onclick="setAddr(0x4100)">Bank 2 (4100H)</button>
+            <button class="mini-btn" onclick="setAddr(0x7FFF)">Bank 3 (7FFFH)</button>
+          </div>
+        </div>
+
+        <h3>Bank Select Lines (2-to-4 Decoder)</h3>
+        <div class="control-group">
+          <div class="bit-row">
+            <div>
+              <span class="bit-label">A14 (MSB)</span>
+              <span class="bit-sub">Decoder Input B</span>
+            </div>
+            <button id="btn-a14" class="toggle-btn" onclick="toggleAddrBit(14)">0</button>
+          </div>
+          <div class="bit-row">
+            <div>
+              <span class="bit-label">A13</span>
+              <span class="bit-sub">Decoder Input A</span>
+            </div>
+            <button id="btn-a13" class="toggle-btn" onclick="toggleAddrBit(13)">0</button>
+          </div>
+        </div>
+
+        <h3>Byte / Word Enable Signals</h3>
+        <div class="control-group">
+          <div class="bit-row">
+            <div>
+              <span class="bit-label">BHE# (Bus High Enable)</span>
+              <span class="bit-sub">Active LOW (0 = Enable D15–D8)</span>
+            </div>
+            <button id="btn-bhe" class="toggle-btn active-low-on" onclick="toggleCtrl('bhe')">0</button>
+          </div>
+          <div class="bit-row">
+            <div>
+              <span class="bit-label">BLE# (Bus Low Enable)</span>
+              <span class="bit-sub">Active LOW (0 = Enable D7–D0)</span>
+            </div>
+            <button id="btn-ble" class="toggle-btn active-low-on" onclick="toggleCtrl('ble')">0</button>
+          </div>
+          <div class="preset-btns">
+            <button class="mini-btn" onclick="setTransferMode(0, 0)">16-Bit Word</button>
+            <button class="mini-btn" onclick="setTransferMode(1, 0)">Lower Byte Only</button>
+            <button class="mini-btn" onclick="setTransferMode(0, 1)">Upper Byte Only</button>
+            <button class="mini-btn" onclick="setTransferMode(1, 1)">Idle (Hi-Z)</button>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <strong>Design Specs:</strong><br>
+          • Total Chips = (32K × 16) / (8K × 8) = <strong>8 SRAM Chips</strong><br>
+          • Chip Address Lines = <strong>A12–A0</strong> (8K = 2¹³)<br>
+          • CS# Low = Y_i# OR BLE# | CS# High = Y_i# OR BHE#
+        </div>
+      </div>
+
+      <!-- Right Architecture Visualization -->
+      <div class="card">
+        <h2>32K × 16 Memory Module Architecture (4 Banks × 2 Chips)</h2>
+
+        <div class="status-banner">
+          <div class="status-item">
+            <span>15-Bit Binary Address</span>
+            <strong id="disp-bin-addr">010 101001001111</strong>
+          </div>
+          <div class="status-item">
+            <span>On-Chip Offset (A12–A0)</span>
+            <strong id="disp-offset">0A4FH (2639)</strong>
+          </div>
+          <div class="status-item">
+            <span>Bus Transfer Mode</span>
+            <strong id="disp-mode" style="color: var(--green);">16-Bit Full Word (D15–D0)</strong>
+          </div>
+          <div class="status-item">
+            <span>Active Chips</span>
+            <strong id="disp-active-count">2 of 8 Chips</strong>
+          </div>
+        </div>
+
+        <h3>74LS139 2-to-4 Line Decoder Outputs (Active-Low)</h3>
+        <div class="decoder-bar">
+          <div class="dec-out" id="dec-y0"><strong>Y0# = 1</strong><br><span>0000H–1FFFH</span></div>
+          <div class="dec-out" id="dec-y1"><strong>Y1# = 1</strong><br><span>2000H–3FFFH</span></div>
+          <div class="dec-out" id="dec-y2"><strong>Y2# = 1</strong><br><span>4000H–5FFFH</span></div>
+          <div class="dec-out" id="dec-y3"><strong>Y3# = 1</strong><br><span>6000H–7FFFH</span></div>
+        </div>
+
+        <h3>8K × 8 SRAM Chip Array</h3>
+        <div class="banks-container" id="banksContainer"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODULE 2: BINARY ADDERS ==================== -->
+  <section id="mod-adders" class="module">
+    <div class="adder-grid">
+      <!-- HALF ADDER -->
+      <div class="card">
+        <h2>Half Adder (2-Bit Input)</h2>
+
+        <div class="control-group" style="display:flex; gap:1.5rem; justify-content:space-around;">
+          <div class="bit-row" style="gap:0.8rem; margin:0;">
+            <span class="bit-label">Input A</span>
+            <button id="ha-btn-a" class="toggle-btn" onclick="toggleHA('a')">0</button>
+          </div>
+          <div class="bit-row" style="gap:0.8rem; margin:0;">
+            <span class="bit-label">Input B</span>
+            <button id="ha-btn-b" class="toggle-btn" onclick="toggleHA('b')">0</button>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <strong>Boolean Equations:</strong>
+          &nbsp; Sum (S) = A ⊕ B &nbsp;|&nbsp; Carry (C) = A · B
+        </div>
+
+        <!-- Half Adder Interactive SVG -->
+        <div class="svg-stage">
+          <svg width="430" height="190" viewBox="0 0 430 190">
+            <!-- Input Labels -->
+            <text x="15" y="55" class="pin-label">A</text>
+            <text x="15" y="135" class="pin-label">B</text>
+
+            <!-- Wires from A -->
+            <path id="ha-w-a1" d="M 35 50 L 160 50" class="wire-off"/>
+            <path id="ha-w-a2" d="M 85 50 L 85 125 L 160 125" class="wire-off"/>
+            <circle cx="85" cy="50" r="4" fill="#38bdf8"/>
+
+            <!-- Wires from B -->
+            <path id="ha-w-b1" d="M 35 130 L 110 130 L 110 70 L 160 70" class="wire-off"/>
+            <path id="ha-w-b2" d="M 35 130 L 110 130 L 110 145 L 160 145" class="wire-off"/>
+            <circle cx="110" cy="130" r="4" fill="#38bdf8"/>
+
+            <!-- XOR Gate -->
+            <path d="M 152 38 Q 165 60 152 82" class="wire-off" style="stroke:#38bdf8"/>
+            <path d="M 160 38 Q 195 38 220 60 Q 195 82 160 82 Q 173 60 160 38 Z" class="gate-body"/>
+            <text x="188" y="64" class="gate-label">XOR</text>
+
+            <!-- AND Gate -->
+            <path d="M 160 113 L 190 113 A 22 22 0 0 1 190 157 L 160 157 Z" class="gate-body"/>
+            <text x="186" y="139" class="gate-label">AND</text>
+
+            <!-- Output Wires -->
+            <path id="ha-w-s" d="M 220 60 L 340 60" class="wire-off"/>
+            <path id="ha-w-c" d="M 212 135 L 340 135" class="wire-off"/>
+
+            <!-- Output Badges -->
+            <rect id="ha-bg-s" x="345" y="45" width="70" height="30" rx="6" class="val-badge-off"/>
+            <text id="ha-txt-s" x="380" y="65" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">S = 0</text>
+
+            <rect id="ha-bg-c" x="345" y="120" width="70" height="30" rx="6" class="val-badge-off"/>
+            <text id="ha-txt-c" x="380" y="140" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">C = 0</text>
+          </svg>
+        </div>
+
+        <h3>Live Truth Table Verification</h3>
+        <table class="tt" id="ha-tt">
+          <thead>
+            <tr><th>A</th><th>B</th><th>Binary Sum</th><th>Sum (S)</th><th>Carry (C)</th></tr>
+          </thead>
+          <tbody>
+            <tr data-key="00"><td>0</td><td>0</td><td>0 + 0 = 00₂</td><td>0</td><td>0</td></tr>
+            <tr data-key="01"><td>0</td><td>1</td><td>0 + 1 = 01₂</td><td>1</td><td>0</td></tr>
+            <tr data-key="10"><td>1</td><td>0</td><td>1 + 0 = 01₂</td><td>1</td><td>0</td></tr>
+            <tr data-key="11"><td>1</td><td>1</td><td>1 + 1 = 10₂</td><td>0</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- FULL ADDER -->
+      <div class="card">
+        <h2>Full Adder (3-Bit Input with Carry-In)</h2>
+
+        <div class="control-group" style="display:flex; gap:1rem; justify-content:space-around;">
+          <div class="bit-row" style="gap:0.6rem; margin:0;">
+            <span class="bit-label">A</span>
+            <button id="fa-btn-a" class="toggle-btn" onclick="toggleFA('a')">0</button>
+          </div>
+          <div class="bit-row" style="gap:0.6rem; margin:0;">
+            <span class="bit-label">B</span>
+            <button id="fa-btn-b" class="toggle-btn" onclick="toggleFA('b')">0</button>
+          </div>
+          <div class="bit-row" style="gap:0.6rem; margin:0;">
+            <span class="bit-label">Cin</span>
+            <button id="fa-btn-cin" class="toggle-btn" onclick="toggleFA('cin')">0</button>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <strong>Boolean Equations:</strong>
+          &nbsp; S = A ⊕ B ⊕ Cin &nbsp;|&nbsp; Cout = (A·B) + Cin·(A ⊕ B)
+        </div>
+
+        <!-- Full Adder Interactive SVG -->
+        <div class="svg-stage">
+          <svg width="460" height="215" viewBox="0 0 460 215">
+            <!-- Inputs -->
+            <text x="8" y="38" class="pin-label">A</text>
+            <text x="8" y="73" class="pin-label">B</text>
+            <text x="5" y="175" class="pin-label">Cin</text>
+
+            <!-- Wires from A & B -->
+            <path id="fa-w-a1" d="M 28 34 L 95 34" class="wire-off"/>
+            <path id="fa-w-a2" d="M 55 34 L 55 135 L 95 135" class="wire-off"/>
+            <circle cx="55" cy="34" r="3.5" fill="#38bdf8"/>
+
+            <path id="fa-w-b1" d="M 28 68 L 95 68" class="wire-off"/>
+            <path id="fa-w-b2" d="M 70 68 L 70 155 L 95 155" class="wire-off"/>
+            <circle cx="70" cy="68" r="3.5" fill="#38bdf8"/>
+
+            <!-- XOR 1 (A ^ B) -->
+            <path d="M 88 24 Q 99 51 88 78" class="wire-off" style="stroke:#38bdf8"/>
+            <path d="M 95 24 Q 125 24 148 51 Q 125 78 95 78 Q 106 51 95 24 Z" class="gate-body"/>
+            <text x="120" y="55" class="gate-label">XOR1</text>
+
+            <!-- AND 1 (A . B) -->
+            <path d="M 95 125 L 122 125 A 20 20 0 0 1 122 165 L 95 165 Z" class="gate-body"/>
+            <text x="118" y="149" class="gate-label">AND1</text>
+
+            <!-- Wire from XOR1 out (P = A^B) -->
+            <path id="fa-w-p1" d="M 148 51 L 225 51" class="wire-off"/>
+            <path id="fa-w-p2" d="M 172 51 L 172 105 L 225 105" class="wire-off"/>
+            <circle cx="172" cy="51" r="3.5" fill="#38bdf8"/>
+
+            <!-- Wire from Cin -->
+            <path id="fa-w-c1" d="M 32 171 L 195 171 L 195 72 L 225 72" class="wire-off"/>
+            <path id="fa-w-c2" d="M 195 125 L 225 125" class="wire-off"/>
+            <circle cx="195" cy="125" r="3.5" fill="#38bdf8"/>
+
+            <!-- XOR 2 (Sum) -->
+            <path d="M 218 40 Q 229 62 218 84" class="wire-off" style="stroke:#38bdf8"/>
+            <path d="M 225 40 Q 255 40 278 62 Q 255 84 225 84 Q 236 62 225 40 Z" class="gate-body"/>
+            <text x="250" y="66" class="gate-label">XOR2</text>
+
+            <!-- AND 2 (Cin . (A^B)) -->
+            <path d="M 225 97 L 250 97 A 18 18 0 0 1 250 133 L 225 133 Z" class="gate-body"/>
+            <text x="247" y="119" class="gate-label">AND2</text>
+
+            <!-- Wires to OR gate -->
+            <path id="fa-w-g2" d="M 268 115 L 295 115 L 295 135 L 315 135" class="wire-off"/>
+            <path id="fa-w-g1" d="M 142 145 L 285 145 L 285 155 L 315 155" class="wire-off"/>
+
+            <!-- OR Gate -->
+            <path d="M 310 123 Q 342 123 365 145 Q 342 167 310 167 Q 322 145 310 123 Z" class="gate-body"/>
+            <text x="336" y="149" class="gate-label">OR</text>
+
+            <!-- Output Wires -->
+            <path id="fa-w-s" d="M 278 62 L 382 62" class="wire-off"/>
+            <path id="fa-w-cout" d="M 365 145 L 382 145" class="wire-off"/>
+
+            <!-- Output Badges -->
+            <rect id="fa-bg-s" x="385" y="47" width="70" height="30" rx="6" class="val-badge-off"/>
+            <text id="fa-txt-s" x="420" y="67" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">S = 0</text>
+
+            <rect id="fa-bg-cout" x="385" y="130" width="72" height="30" rx="6" class="val-badge-off"/>
+            <text id="fa-txt-cout" x="421" y="150" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">Cout = 0</text>
+          </svg>
+        </div>
+
+        <h3>Live Truth Table Verification</h3>
+        <table class="tt" id="fa-tt">
+          <thead>
+            <tr><th>A</th><th>B</th><th>Cin</th><th>Arithmetic</th><th>Sum (S)</th><th>Cout</th></tr>
+          </thead>
+          <tbody>
+            <tr data-key="000"><td>0</td><td>0</td><td>0</td><td>0+0+0 = 00₂</td><td>0</td><td>0</td></tr>
+            <tr data-key="001"><td>0</td><td>0</td><td>1</td><td>0+0+1 = 01₂</td><td>1</td><td>0</td></tr>
+            <tr data-key="010"><td>0</td><td>1</td><td>0</td><td>0+1+0 = 01₂</td><td>1</td><td>0</td></tr>
+            <tr data-key="011"><td>0</td><td>1</td><td>1</td><td>0+1+1 = 10₂</td><td>0</td><td>1</td></tr>
+            <tr data-key="100"><td>1</td><td>0</td><td>0</td><td>1+0+0 = 01₂</td><td>1</td><td>0</td></tr>
+            <tr data-key="101"><td>1</td><td>0</td><td>1</td><td>1+0+1 = 10₂</td><td>0</td><td>1</td></tr>
+            <tr data-key="110"><td>1</td><td>1</td><td>0</td><td>1+1+0 = 10₂</td><td>0</td><td>1</td></tr>
+            <tr data-key="111"><td>1</td><td>1</td><td>1</td><td>1+1+1 = 11₂</td><td>1</td><td>1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="card comparison-card">
+      <h2>Architectural Comparison: Half Adder vs. Full Adder</h2>
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Half Adder (HA)</th>
+            <th>Full Adder (FA)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Input Signals</strong></td>
+            <td>2 bits (A, B)</td>
+            <td>3 bits (A, B, C<sub>in</sub>)</td>
+          </tr>
+          <tr>
+            <td><strong>Output Signals</strong></td>
+            <td>2 bits (Sum, Carry)</td>
+            <td>2 bits (Sum, C<sub>out</sub>)</td>
+          </tr>
+          <tr>
+            <td><strong>Carry-In Handling</strong></td>
+            <td>No carry-in terminal; cannot add carry from a previous stage.</td>
+            <td>Includes C<sub>in</sub> terminal to accept carry from a lower bit position.</td>
+          </tr>
+          <tr>
+            <td><strong>Logic Gate Requirement</strong></td>
+            <td>2 Gates (1 XOR + 1 AND)</td>
+            <td>5 Gates (2 XOR + 2 AND + 1 OR) — equivalent to 2 Half Adders + 1 OR gate.</td>
+          </tr>
+          <tr>
+            <td><strong>Multi-Bit Cascading</strong></td>
+            <td>Restricted to Least Significant Bit (LSB) addition only.</td>
+            <td>Cascadable in series to build n-bit Ripple Carry Adders (e.g., 16-bit ALU).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Computer Organization &amp; Digital Logic Presentation Model • Built for Classroom Demonstration
+</footer>
+
+<script>
+  // ---------------- TAB NAVIGATION ----------------
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('mod-' + tabName).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ---------------- MODULE 1: MEMORY INTERFACING ----------------
+  let memState = {
+    addr: 0x2A4F, // 15-bit word address (0 to 32767)
+    bhe: 0,       // Active low: 0 = enabled
+    ble: 0        // Active low: 0 = enabled
+  };
+
+  const bankRanges = [
+    { name: 'Bank 0', range: '0000H – 1FFFH', lowChip: 'Chip 0 (8K×8)', highChip: 'Chip 1 (8K×8)' },
+    { name: 'Bank 1', range: '2000H – 3FFFH', lowChip: 'Chip 2 (8K×8)', highChip: 'Chip 3 (8K×8)' },
+    { name: 'Bank 2', range: '4000H – 5FFFH', lowChip: 'Chip 4 (8K×8)', highChip: 'Chip 5 (8K×8)' },
+    { name: 'Bank 3', range: '6000H – 7FFFH', lowChip: 'Chip 6 (8K×8)', highChip: 'Chip 7 (8K×8)' }
+  ];
+
+  function initBanks() {
+    const container = document.getElementById('banksContainer');
+    container.innerHTML = bankRanges.map((b, i) => `
+      <div class="bank-row">
+        <div class="bank-meta">
+          <strong>${b.name}</strong>
+          <span>${b.range}</span><br>
+          <span id="bank-dec-lbl-${i}">Decoder Y${i}# = 1</span>
+        </div>
+        <div class="sram-chip" id="chip-high-${i}">
+          <div class="chip-header">
+            <span>${b.highChip}</span>
+            <span class="chip-badge" id="badge-high-${i}">CS# = 1 (OFF)</span>
+          </div>
+          <div class="chip-pins">
+            <span>Data: D15–D8 (Upper)</span>
+            <span>Addr: A12–A0</span>
+          </div>
+        </div>
+        <div class="sram-chip" id="chip-low-${i}">
+          <div class="chip-header">
+            <span>${b.lowChip}</span>
+            <span class="chip-badge" id="badge-low-${i}">CS# = 1 (OFF)</span>
+          </div>
+          <div class="chip-pins">
+            <span>Data: D7–D0 (Lower)</span>
+            <span>Addr: A12–A0</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function updateMemoryUI() {
+    const addr = memState.addr & 0x7FFF;
+    const a14 = (addr >> 14) & 1;
+    const a13 = (addr >> 13) & 1;
+    const bankIdx = (a14 << 1) | a13;
+    const offset = addr & 0x1FFF;
+
+    // Update inputs
+    document.getElementById('hexAddrInput').value = addr.toString(16).toUpperCase().padStart(4, '0');
+    document.getElementById('addrSlider').value = addr;
+
+    const btnA14 = document.getElementById('btn-a14');
+    btnA14.textContent = a14;
+    btnA14.classList.toggle('high', a14 === 1);
+
+    const btnA13 = document.getElementById('btn-a13');
+    btnA13.textContent = a13;
+    btnA13.classList.toggle('high', a13 === 1);
+
+    const btnBhe = document.getElementById('btn-bhe');
+    btnBhe.textContent = memState.bhe;
+    btnBhe.classList.toggle('active-low-on', memState.bhe === 0);
+
+    const btnBle = document.getElementById('btn-ble');
+    btnBle.textContent = memState.ble;
+    btnBle.classList.toggle('active-low-on', memState.ble === 0);
+
+    // Binary display
+    const upper2 = addr.toString(2).padStart(15, '0').slice(0, 2);
+    const lower13 = addr.toString(2).padStart(15, '0').slice(2);
+    document.getElementById('disp-bin-addr').textContent = `${upper2} ${lower13}`;
+    document.getElementById('disp-offset').textContent = `${offset.toString(16).toUpperCase().padStart(4, '0')}H (${offset})`;
+
+    // Transfer mode text
+    const modeEl = document.getElementById('disp-mode');
+    if (memState.bhe === 0 && memState.ble === 0) {
+      modeEl.textContent = '16-Bit Full Word (D15–D0)';
+      modeEl.style.color = 'var(--green)';
+    } else if (memState.bhe === 1 && memState.ble === 0) {
+      modeEl.textContent = '8-Bit Lower Byte (D7–D0)';
+      modeEl.style.color = 'var(--accent)';
+    } else if (memState.bhe === 0 && memState.ble === 1) {
+      modeEl.textContent = '8-Bit Upper Byte (D15–D8)';
+      modeEl.style.color = 'var(--accent)';
+    } else {
+      modeEl.textContent = 'Bus Idle / High-Z (Disabled)';
+      modeEl.style.color = 'var(--amber)';
+    }
+
+    // Update Decoder & 8 Chips
+    let activeChips = 0;
+    for (let i = 0; i < 4; i++) {
+      const yActiveLow = (i === bankIdx) ? 0 : 1;
+      const decBox = document.getElementById(`dec-y${i}`);
+      decBox.classList.toggle('selected', yActiveLow === 0);
+      decBox.querySelector('strong').textContent = `Y${i}# = ${yActiveLow}`;
+      document.getElementById(`bank-dec-lbl-${i}`).textContent = `Decoder Y${i}# = ${yActiveLow}`;
+
+      // Active-Low OR gating: CS# = Yi# OR ByteEnable#
+      const csHigh = yActiveLow | memState.bhe;
+      const csLow  = yActiveLow | memState.ble;
+
+      const highCard = document.getElementById(`chip-high-${i}`);
+      const highBadge = document.getElementById(`badge-high-${i}`);
+      highCard.classList.toggle('active-chip', csHigh === 0);
+      highBadge.textContent = csHigh === 0 ? 'CS# = 0 (ACTIVE)' : 'CS# = 1 (OFF)';
+      if (csHigh === 0) activeChips++;
+
+      const lowCard = document.getElementById(`chip-low-${i}`);
+      const lowBadge = document.getElementById(`badge-low-${i}`);
+      lowCard.classList.toggle('active-chip', csLow === 0);
+      lowBadge.textContent = csLow === 0 ? 'CS# = 0 (ACTIVE)' : 'CS# = 1 (OFF)';
+      if (csLow === 0) activeChips++;
+    }
+
+    document.getElementById('disp-active-count').textContent = `${activeChips} of 8 Chips`;
+  }
+
+  function onHexInput(val) {
+    const clean = val.replace(/[^0-9A-Fa-f]/g, '');
+    if (clean.length > 0) {
+      memState.addr = parseInt(clean, 16) & 0x7FFF;
+      updateMemoryUI();
+    }
+  }
+
+  function onSliderInput(val) {
+    memState.addr = parseInt(val, 10) & 0x7FFF;
+    updateMemoryUI();
+  }
+
+  function setAddr(val) {
+    memState.addr = val & 0x7FFF;
+    updateMemoryUI();
+  }
+
+  function toggleAddrBit(bit) {
+    memState.addr ^= (1 << bit);
+    updateMemoryUI();
+  }
+
+  function toggleCtrl(pin) {
+    memState[pin] = memState[pin] === 0 ? 1 : 0;
+    updateMemoryUI();
+  }
+
+  function setTransferMode(bhe, ble) {
+    memState.bhe = bhe;
+    memState.ble = ble;
+    updateMemoryUI();
+  }
+
+  // ---------------- MODULE 2: BINARY ADDERS ----------------
+  let haState = { a: 0, b: 0 };
+  let faState = { a: 0, b: 0, cin: 0 };
+
+  function setWire(id, isOn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.setAttribute('class', isOn ? 'wire-on' : 'wire-off');
+  }
+
+  function toggleHA(pin) {
+    haState[pin] ^= 1;
+    updateHA();
+  }
+
+  function updateHA() {
+    const { a, b } = haState;
+    const sum = a ^ b;
+    const carry = a & b;
+
+    const btnA = document.getElementById('ha-btn-a');
+    btnA.textContent = a;
+    btnA.classList.toggle('high', a === 1);
+
+    const btnB = document.getElementById('ha-btn-b');
+    btnB.textContent = b;
+    btnB.classList.toggle('high', b === 1);
+
+    setWire('ha-w-a1', a === 1);
+    setWire('ha-w-a2', a === 1);
+    setWire('ha-w-b1', b === 1);
+    setWire('ha-w-b2', b === 1);
+    setWire('ha-w-s', sum === 1);
+    setWire('ha-w-c', carry === 1);
+
+    document.getElementById('ha-bg-s').setAttribute('class', sum ? 'val-badge-on' : 'val-badge-off');
+    document.getElementById('ha-txt-s').textContent = `S = ${sum}`;
+    document.getElementById('ha-bg-c').setAttribute('class', carry ? 'val-badge-on' : 'val-badge-off');
+    document.getElementById('ha-txt-c').textContent = `C = ${carry}`;
+
+    const key = `${a}${b}`;
+    document.querySelectorAll('#ha-tt tbody tr').forEach(row => {
+      row.classList.toggle('highlight-row', row.dataset.key === key);
+    });
+  }
+
+  function toggleFA(pin) {
+    faState[pin] ^= 1;
+    updateFA();
+  }
+
+  function updateFA() {
+    const { a, b, cin } = faState;
+    const p = a ^ b;
+    const g1 = a & b;
+    const g2 = cin & p;
+    const sum = p ^ cin;
+    const cout = g1 | g2;
+
+    ['a', 'b', 'cin'].forEach(k => {
+      const btn = document.getElementById(`fa-btn-${k}`);
+      btn.textContent = faState[k];
+      btn.classList.toggle('high', faState[k] === 1);
+    });
+
+    setWire('fa-w-a1', a === 1);
+    setWire('fa-w-a2', a === 1);
+    setWire('fa-w-b1', b === 1);
+    setWire('fa-w-b2', b === 1);
+    setWire('fa-w-p1', p === 1);
+    setWire('fa-w-p2', p === 1);
+    setWire('fa-w-c1', cin === 1);
+    setWire('fa-w-c2', cin === 1);
+    setWire('fa-w-g1', g1 === 1);
+    setWire('fa-w-g2', g2 === 1);
+    setWire('fa-w-s', sum === 1);
+    setWire('fa-w-cout', cout === 1);
+
+    document.getElementById('fa-bg-s').setAttribute('class', sum ? 'val-badge-on' : 'val-badge-off');
+    document.getElementById('fa-txt-s').textContent = `S = ${sum}`;
+    document.getElementById('fa-bg-cout').setAttribute('class', cout ? 'val-badge-on' : 'val-badge-off');
+    document.getElementById('fa-txt-cout').textContent = `Cout = ${cout}`;
+
+    const key = `${a}${b}${cin}`;
+    document.querySelectorAll('#fa-tt tbody tr').forEach(row => {
+      row.classList.toggle('highlight-row', row.dataset.key === key);
+    });
+  }
+
+  // Initialize on load
+  initBanks();
+  updateMemoryUI();
+  updateHA();
+  updateFA();
+</script>
+</body>
+</html>
